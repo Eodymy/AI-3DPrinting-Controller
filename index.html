@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 3D Print Controller</title>
+<meta name="description" content="The first challenge: one of the hardest techniques in 3D printing, nailed on the first try. Then a pre-registered experiment to measure whether an AI actually helps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --ink:#131726; --muted:#5a6276; --line:#e5e8f0;
+  --accent:#3b4fe0; --accent2:#0ea5a0; --good:#0f9d6a; --warn:#d97706;
+  --shadow:0 1px 2px rgba(19,23,38,.05),0 14px 40px rgba(19,23,38,.08);
+  --hf:'Space Grotesk',system-ui,sans-serif; --bf:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0d16; --panel:#121626; --ink:#eef1f8; --muted:#9aa3bd; --line:#232b40;
+  --accent:#8b93ff; --accent2:#2dd4c4; --good:#2dd4a7; --warn:#fbbf24;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 44px rgba(0,0,0,.55); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0a0d16; --panel:#121626; --ink:#eef1f8; --muted:#9aa3bd; --line:#232b40;
+  --accent:#8b93ff; --accent2:#2dd4c4; --good:#2dd4a7; --warn:#fbbf24;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 16px 44px rgba(0,0,0,.55); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--bf);line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header.bar{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px}
+.brand{font-family:var(--hf);font-weight:700;letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--hf);font-size:.7rem;font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--good);border:1px solid var(--line);border-radius:999px;padding:.25rem .6rem}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.kicker{font-family:var(--hf);font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0 0 .6rem}
+.badges{display:flex;flex-wrap:wrap;gap:.4rem;margin:18px 0 0}
+.badge{font-family:var(--hf);font-size:.72rem;font-weight:600;padding:.28rem .6rem;border-radius:7px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+h1{font-family:var(--hf);font-size:clamp(2rem,6vw,3.4rem);line-height:1.04;letter-spacing:-.03em;margin:0 0 .35em}
+.sub{font-family:var(--hf);font-size:clamp(1.1rem,3vw,1.6rem);color:var(--good);margin:0 0 24px;font-weight:600}
+.lede{font-size:clamp(1.02rem,2.3vw,1.22rem);color:var(--muted);max-width:60ch;margin:0 0 26px}
+
+/* hero layout */
+.hero{padding:52px 0 8px}
+.herogrid{display:grid;grid-template-columns:1fr;gap:26px;align-items:center}
+@media(min-width:760px){.herogrid{grid-template-columns:1.05fr .95fr}}
+.hero-img{width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block}
+.cap{font-size:.8rem;color:var(--muted);margin:.5rem 2px 0}
+
+section{padding:42px 0;border-top:1px solid var(--line)}
+h2{font-family:var(--hf);font-size:clamp(1.4rem,3.4vw,2rem);letter-spacing:-.02em;margin:0 0 .5em}
+p{max-width:64ch}
+.vidrow{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:640px){.vidrow{grid-template-columns:1fr 1fr}}
+.vidrow video{width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);background:#000;display:block}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gallery img{width:100%;height:100%;object-fit:cover;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.fig{width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--panel)}
+.diagram{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px}
+.statbig{font-family:var(--hf);font-weight:700;font-size:clamp(2.6rem,9vw,4.5rem);line-height:1;color:var(--good);letter-spacing:-.03em}
+.guard{display:grid;grid-template-columns:1fr;gap:20px;align-items:center}
+@media(min-width:680px){.guard{grid-template-columns:auto 1fr}}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;display:inline-block;color:var(--accent)}
+ul.clean{list-style:none;padding:0;margin:.5rem 0 0}
+ul.clean li{padding-left:1.5rem;position:relative;margin:.45rem 0;max-width:64ch}
+ul.clean li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--accent2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;box-shadow:var(--shadow)}
+.card h3{font-family:var(--hf);font-size:.98rem;margin:0 0 .3em}
+.card p{font-size:.88rem;color:var(--muted);margin:0}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+td,th{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);font-size:.92rem}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--hf);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.state{font-family:var(--hf);font-size:.72rem;font-weight:600;padding:.18rem .55rem;border-radius:999px;white-space:nowrap}
+.s-done{color:#fff;background:var(--good)}
+.s-prog{color:#fff;background:var(--warn)}
+.s-no{color:var(--muted);border:1px solid var(--line)}
+footer{padding:36px 0 60px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <span class="brand">AI 3D Print Controller</span>
+  <span class="pill"><span class="dot"></span>Active research</span>
+</div></header>
+
+<div class="wrap">
+
+  <!-- HERO: the first challenge -->
+  <div class="hero">
+    <div class="herogrid">
+      <div>
+        <p class="kicker">The first challenge</p>
+        <h1>I told the AI to use one of the hardest techniques in 3D printing.</h1>
+        <p class="sub">It did it on the first try.</p>
+        <p class="lede">Tall, twisting, open-lattice towers with a flared open-mesh top, thin single-wall, printed in one continuous pass with no supports. That print is where this whole project started.</p>
+        <div class="badges">
+          <span class="badge">Pre-registered</span>
+          <span class="badge">Python</span>
+          <span class="badge">Klipper · Moonraker</span>
+          <span class="badge">MIT</span>
+        </div>
+      </div>
+      <div>
+        <img class="hero-img" src="assets/towers_finished.jpg" alt="Two translucent twisted open-lattice printed towers">
+        <p class="cap">Both towers, straight off the bed. Same model, two scales.</p>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <p class="kicker">Watch it print</p>
+    <h2>In the machine, in one pass</h2>
+    <p>No supports, no second chances, an open weave built in mid-air. Muted clips from the print.</p>
+    <div class="vidrow">
+      <video controls muted loop playsinline preload="metadata" poster="assets/towers_detail.jpg" src="assets/video/tower_tall_muted.mp4"></video>
+      <video controls muted loop playsinline preload="metadata" poster="assets/towers_in_machine.jpg" src="assets/video/tower_small_muted.mp4"></video>
+    </div>
+    <div class="gallery" style="margin-top:14px">
+      <img src="assets/towers_detail.jpg" alt="Close-up of the printed lattice texture">
+      <img src="assets/towers_in_machine.jpg" alt="Both towers printing inside the machine">
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">The real question</p>
+    <h2>From one great print to a real measurement</h2>
+    <p>That tower proved the AI could do something hard once. The obvious next question is harder: across many ordinary prints, does an AI operator make them <em>measurably</em> better, worse, or no different?</p>
+    <p>So one Creality K2 Plus now prints the same test part two ways, on its own, and with Claude watching a live camera and the sensor stream and allowed to make small, bounded adjustments. Every print is measured the same way. It is built so the answer can come back "no difference," because an experiment that can only confirm what you hoped is not an experiment.</p>
+  </section>
+
+  <section>
+    <p class="kicker">How it works</p>
+    <h2>The control loop</h2>
+    <p>The AI never touches the printer directly. It gets a camera frame and a sensor snapshot, proposes one action, and that action only reaches the machine if it survives the safety guard.</p>
+    <svg class="diagram" viewBox="0 0 820 300" role="img" aria-label="Control loop diagram">
+      <defs>
+        <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="currentColor"/></marker>
+        <style>
+          .bx{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+          .ac{fill:none;stroke:var(--accent);stroke-width:2;marker-end:url(#ar);color:var(--accent)}
+          .tn{fill:none;stroke:var(--accent2);stroke-width:2;marker-end:url(#ar);color:var(--accent2)}
+          .lb{font-family:var(--hf);font-weight:600;font-size:14px;fill:var(--ink)}
+          .sm{font-family:var(--bf);font-size:11px;fill:var(--muted)}
+        </style>
+      </defs>
+      <rect class="bx" x="40" y="30" width="180" height="56" rx="12"/>
+      <text class="lb" x="130" y="54" text-anchor="middle">Claude (Opus)</text>
+      <text class="sm" x="130" y="72" text-anchor="middle">look → decide, every 120s</text>
+      <rect class="bx" x="320" y="30" width="180" height="56" rx="12"/>
+      <text class="lb" x="410" y="54" text-anchor="middle">Controller (Pi)</text>
+      <text class="sm" x="410" y="72" text-anchor="middle">proposes one action</text>
+      <rect class="bx" x="600" y="30" width="180" height="56" rx="12" style="stroke:var(--accent);stroke-width:2"/>
+      <text class="lb" x="690" y="54" text-anchor="middle">guard.py</text>
+      <text class="sm" x="690" y="72" text-anchor="middle">hard limits</text>
+      <rect class="bx" x="600" y="150" width="180" height="56" rx="12"/>
+      <text class="lb" x="690" y="174" text-anchor="middle">Moonraker</text>
+      <text class="sm" x="690" y="192" text-anchor="middle">→ K2 Plus printer</text>
+      <rect class="bx" x="320" y="150" width="180" height="56" rx="12"/>
+      <text class="lb" x="410" y="168" text-anchor="middle">Telemetry + frames</text>
+      <text class="sm" x="410" y="186" text-anchor="middle">1 Hz, one photo/layer</text>
+      <rect class="bx" x="40" y="150" width="180" height="56" rx="12"/>
+      <text class="lb" x="130" y="174" text-anchor="middle">Logged data</text>
+      <text class="sm" x="130" y="192" text-anchor="middle">append-only</text>
+      <line class="ac" x1="220" y1="58" x2="318" y2="58"/>
+      <line class="ac" x1="500" y1="58" x2="598" y2="58"/>
+      <line class="ac" x1="690" y1="86" x2="690" y2="148"/>
+      <line class="tn" x1="600" y1="178" x2="502" y2="178"/>
+      <line class="tn" x1="320" y1="178" x2="222" y2="178"/>
+      <line class="tn" x1="130" y1="148" x2="130" y2="88"/>
+    </svg>
+  </section>
+
+  <section>
+    <p class="kicker">Safety</p>
+    <h2>The guard, not the good intentions</h2>
+    <div class="guard">
+      <div>
+        <div class="statbig">22/22</div>
+        <div class="cap">sabotage attempts blocked by the self-test</div>
+      </div>
+      <div>
+        <p style="margin-top:0">Safety is enforced by code the AI cannot edit mid-run, not by asking it to behave. Every proposed command passes through a hard-limit guard first.</p>
+        <ul class="clean">
+          <li>Material-aware limits, with each step capped (nozzle ±10 °C, flow ±5%).</li>
+          <li>Homing, config edits, firmware restarts, and chamber fans refused outright.</li>
+          <li>Ships with a self-test that attacks it.</li>
+        </ul>
+        <span class="code">python src/guard.py --selftest</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Instrumentation</p>
+    <h2>Every print, recorded at 1 Hz</h2>
+    <p>Temperatures and targets, heater power, layer, position, flow, fan, link latency, and a camera frame at every layer. A real telemetry trace from one print:</p>
+    <img class="fig" src="assets/telemetry_example.png" alt="Nozzle and bed temperature over one print">
+  </section>
+
+  <section>
+    <p class="kicker">Method</p>
+    <h2>Controls against fooling yourself</h2>
+    <div class="cards">
+      <div class="card"><h3>Pre-registered</h3><p>Hypotheses, metrics, and analysis written and dated before the first test print.</p></div>
+      <div class="card"><h3>Balanced order</h3><p>ABBA interleaving so session drift cancels out instead of favouring one mode.</p></div>
+      <div class="card"><h3>Blind scoring</h3><p>Parts measured without the scorer knowing which mode made them.</p></div>
+      <div class="card"><h3>Placebo mode</h3><p>A watch-only run where the AI looks but cannot act.</p></div>
+      <div class="card"><h3>Fixed metrics</h3><p>Quality, error, and failure codes defined up front, never revised after seeing data.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Status</p>
+    <h2>Where it stands</h2>
+    <table>
+      <tr><th>Piece</th><th>State</th></tr>
+      <tr><td>Experiment design, pre-registered</td><td><span class="state s-done">Done</span></td></tr>
+      <tr><td>Controller, guard, telemetry, logging</td><td><span class="state s-done">Done</span></td></tr>
+      <tr><td>Analysis and charting pipeline</td><td><span class="state s-done">Done</span></td></tr>
+      <tr><td>Baseline station record</td><td><span class="state s-prog">In progress</span></td></tr>
+      <tr><td>Benchmark runs and blind scoring</td><td><span class="state s-prog">In progress</span></td></tr>
+      <tr><td>Results and conclusions</td><td><span class="state s-no">Not yet, by design</span></td></tr>
+    </table>
+    <p style="margin-top:14px;color:var(--muted);font-size:.9rem">No performance claims are made until the data supports them.</p>
+  </section>
+
+  <section>
+    <p class="kicker">Field note</p>
+    <h2>A hardware fault Claude helped me catch</h2>
+    <div style="background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px">
+      <p style="margin-top:0">Partway in, prints kept failing with only vague printer errors. Claude started logging the filament system's feed wheel against what the controller actually commanded, and the culprit showed up fast: the CFS (the multi-spool feeder) was a shipped unit that <strong>under-fed by 20 to 45 percent</strong> once flow rose past a few mm³/s, and would <strong>stall mid-print while the extruder kept turning</strong>.</p>
+      <p>Claude wrote a set of Klipper macros to work around it on the hardware as shipped, a safer swap that holds the cutter blade through the retract so a worn cutter still makes a clean break, plus a watchdog that recovers from the CFS's own error pauses and knows never to resume blindly after a stall.</p>
+      <p style="margin-bottom:0;color:var(--muted);font-size:.92rem">It is maintenance, kept out of the AI-versus-baseline results on purpose, but it is the clearest case of the AI earning its place: finding a root cause inside the machine, not just watching the print. Detail in <a href="docs/CFS_FIX.md">docs/CFS_FIX.md</a>, macros in <a href="src/cfs_fix.cfg">src/cfs_fix.cfg</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Exploration</p>
+    <h2>Learning the machine</h2>
+    <p>Before the controlled runs: single-thread towers, bed drawings with the nozzle, and sensor studies. Not part of the experiment, but it is where the instinct for the rig came from.</p>
+    <div class="gallery">
+      <img src="assets/nozzle_art_star.jpg" alt="Nozzle-drawn star pattern on the print bed">
+      <img src="assets/one_thread_tower.jpg" alt="A tall single-thread printed tower">
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Right now</p>
+    <h2>Currently testing: the NIST artifact</h2>
+    <p>The benchmark runs are underway, starting with the <strong>NIST Additive Manufacturing Test Artifact</strong>, a standard part with published dimensional tolerances. Each copy is printed in every mode and blind-measured against the engineering drawing, so quality is judged against a fixed reference, not an opinion.</p>
+    <p style="text-align:center;margin:18px 0 6px">
+      <img src="assets/nist_model.png" width="70%" style="max-width:520px" alt="3D render of the NIST test artifact">
+    </p>
+    <p class="cap" style="text-align:center">The NIST Additive Manufacturing Test Artifact (about 141 × 141 mm), rendered from the STL now on the printer.</p>
+    <p style="margin-top:16px">
+      <a href="assets/models/NIST_test_artifact.stl" download style="display:inline-block;font-family:var(--hf);font-weight:600;font-size:.82rem;text-decoration:none;color:#fff;background:var(--accent);padding:.5rem .9rem;border-radius:9px;margin:0 .4rem .4rem 0">Download STL</a>
+      <a href="assets/models/NIST_engineering_drawing.pdf" download style="display:inline-block;font-family:var(--hf);font-weight:600;font-size:.82rem;text-decoration:none;color:var(--accent);background:var(--panel);border:1px solid var(--line);padding:.5rem .9rem;border-radius:9px;margin:0 .4rem .4rem 0">Engineering drawing (PDF)</a>
+    </p>
+    <p class="cap">Artifact credit: Moylan, S. et al. (2014), "An Additive Manufacturing Test Artifact", <em>NIST Journal of Research</em> 119. Public domain.</p>
+  </section>
+
+  <footer>
+    Built and maintained by Eodymy. Work in progress, feedback welcome.<br>
+    The full working system, including raw run data, lives in a private repository.
+  </footer>
+
+</div>
+</body>
+</html>
